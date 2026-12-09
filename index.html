@@ -26,14 +26,68 @@
     function postar() {
         var nome = document.getElementById("nome").value;
         var msg = document.getElementById("msg").value;
+        if (!nome || !msg) return alert("Preencha<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PS3 Revival</title>
+    <style>
+        body { background: #050a14; color: #fff; font-family: Arial; padding: 15px; }
+        .box { max-width: 500px; margin: 0 auto; background: #0b172a; padding: 15px; border: 1px solid #00a2ff; }
+        h2 { text-align: center; color: #00a2ff; margin: 0 0 15px; }
+        input, textarea { width: 95%; background: #050a14; color: #fff; border: 1px solid #00a2ff; padding: 8px; margin-bottom: 10px; }
+        button { width: 100%; background: #0070d1; color: #fff; border: none; padding: 10px; font-weight: bold; }
+        .post { background: #050a14; padding: 10px; margin-top: 10px; border-left: 3px solid #00a2ff; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>PS3 Revival</h2>
+    <input id="nome" placeholder="Seu nome ou PSN ID">
+    <textarea id="msg" rows="2" placeholder="Escreva sua mensagem..."></textarea>
+    <button onclick="postar()">Publicar</button>
+    <div id="feed"></div>
+</div>
+
+<script>
+    var SERVIDOR = "https://ps3-revival.onrender.com";
+
+    function carregar() {
+        var x = new XMLHttpRequest();
+        x.open("GET", SERVIDOR, true);
+        x.onload = function() {
+            var feed = document.getElementById("feed");
+            feed.innerHTML = "";
+            var linhas = x.responseText.split("\n");
+            for (var i = 0; i < linhas.length; i++) {
+                if (linhas[i] !== "") {
+                    var div = document.createElement("div");
+                    div.className = "post";
+                    div.innerText = linhas[i];
+                    feed.appendChild(div);
+                }
+            }
+        };
+        x.send();
+    }
+
+    function postar() {
+        var nome = document.getElementById("nome").value;
+        var msg = document.getElementById("msg").value;
         if (!nome || !msg) return alert("Preencha nome e mensagem!");
         
-        var div = document.createElement("div");
-        div.className = "post";
-        div.innerHTML = "<b>" + nome + ":</b> " + msg;
-        document.getElementById("feed").prepend(div);
-        document.getElementById("msg").value = "";
+        var x = new XMLHttpRequest();
+        x.open("POST", SERVIDOR, true);
+        x.onload = function() {
+            document.getElementById("msg").value = "";
+            carregar();
+        };
+        x.send(nome + ": " + msg);
     }
+
+    carregar();
+    setInterval(carregar, 5000);
 </script>
 </body>
 </html>
