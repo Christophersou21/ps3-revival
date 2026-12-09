@@ -5,62 +5,193 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PS3 Revival</title>
     <style>
-        body { background: #050a14; color: #fff; font-family: Arial; padding: 15px; }
-        .box { max-width: 500px; margin: 0 auto; background: #0b172a; padding: 15px; border: 1px solid #00a2ff; }
-        h2 { text-align: center; color: #00a2ff; margin: 0 0 15px; }
-        input, textarea { width: 95%; background: #050a14; color: #fff; border: 1px solid #00a2ff; padding: 8px; margin-bottom: 10px; }
-        button { width: 100%; background: #0070d1; color: #fff; border: none; padding: 10px; font-weight: bold; cursor: pointer; }
-        .post { background: #050a14; padding: 10px; margin-top: 10px; border-left: 3px solid #00a2ff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+        body { background: #0d0f17; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; }
+        .layout { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 190px; background: #131622; border-right: 1px solid #1e2436; padding: 15px 10px; }
+        .logo { font-size: 20px; font-weight: bold; color: #fff; margin-bottom: 20px; padding-left: 8px; }
+        .logo span { color: #3b82f6; }
+        .menu-item { padding: 10px; border-radius: 6px; color: #94a3b8; cursor: pointer; margin-bottom: 5px; font-size: 14px; }
+        .menu-item.active, .menu-item:hover { background: #1e2538; color: #fff; border-left: 3px solid #3b82f6; }
+        .main { flex: 1; padding: 15px; overflow-y: auto; background: #0f121c; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #1e2436; }
+        .user-badge { background: #1e2538; padding: 5px 12px; border-radius: 15px; font-size: 12px; color: #60a5fa; font-weight: bold; }
+        .box { background: #161a29; border: 1px solid #262e45; border-radius: 8px; padding: 12px; margin-bottom: 15px; }
+        input, textarea { width: 100%; background: #0d0f17; border: 1px solid #262e45; color: #fff; padding: 10px; border-radius: 6px; margin-bottom: 10px; }
+        .btn { background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .card { background: #161a29; border: 1px solid #22293d; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+        .author { font-weight: bold; color: #fff; font-size: 14px; }
+        .tag { background: #1e3a8a; color: #93c5fd; font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+        .card-body { font-size: 14px; margin: 8px 0 10px 0; color: #cbd5e1; }
+        .gg-btn { background: #292218; border: 1px solid #854d0e; color: #facc15; padding: 4px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; }
+        .chat-msgs { height: 55vh; overflow-y: auto; background: #161a29; border-radius: 8px; padding: 12px; margin-bottom: 10px; border: 1px solid #22293d; }
+        .chat-line { margin-bottom: 8px; font-size: 14px; }
+        .rightbar { width: 200px; background: #131622; border-left: 1px solid #1e2436; padding: 15px; }
+        .friend { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+        .dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; }
+        .footer { background: #090b10; border-top: 1px solid #1e2436; padding: 8px 15px; font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between; }
+        @media (max-width: 650px) { .sidebar { width: 85px; } .rightbar { display: none; } }
     </style>
 </head>
 <body>
-<div class="box">
-    <h2>PS3 Revival</h2>
-    <input id="nome" placeholder="Seu nome ou PSN ID">
-    <textarea id="msg" rows="2" placeholder="Escreva sua mensagem..."></textarea>
-    <button onclick="postar()">Publicar</button>
-    <div id="feed"></div>
+
+<div class="layout">
+    <div class="sidebar">
+        <div class="logo">PS3<span>REV</span></div>
+        <div class="menu-item active" onclick="mudarAba('feed', this)">Feed</div>
+        <div class="menu-item" onclick="mudarAba('chat', this)">Global Chat</div>
+        <div class="menu-item" onclick="mudarAba('perfil', this)">My Profile</div>
+    </div>
+
+    <div class="main">
+        <div class="topbar">
+            <h3 id="titulo-aba">Feed</h3>
+            <div class="user-badge" id="user-display">PSN: Convidado</div>
+        </div>
+
+        <div id="tela-nome" class="box" style="display:none; border-color:#3b82f6;">
+            <p style="margin-bottom:8px; color:#60a5fa; font-weight:bold;">Digite seu nome ou PSN ID para entrar:</p>
+            <input id="nome-inicial" placeholder="Ex: josearthgamer14">
+            <button class="btn" onclick="entrarComNome()">Entrar</button>
+        </div>
+
+        <div id="aba-feed">
+            <div class="box" id="box-postar">
+                <textarea id="novo-post" rows="2" placeholder="O que você está jogando agora?"></textarea>
+                <button class="btn" onclick="enviarPost()">△ New Post</button>
+            </div>
+            <div id="lista-posts"></div>
+        </div>
+
+        <div id="aba-chat" style="display:none;">
+            <div class="chat-msgs" id="lista-chat"></div>
+            <input id="msg-chat" placeholder="Escreva no chat global...">
+            <button class="btn" onclick="enviarChat()">Enviar</button>
+        </div>
+
+        <div id="aba-perfil" style="display:none;">
+            <div class="box">
+                <p style="margin-bottom:8px;">Trocar seu nome / PSN ID:</p>
+                <input id="input-psn" placeholder="Novo nome...">
+                <button class="btn" onclick="salvarPerfil()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="rightbar">
+        <h4 style="font-size:12px; color:#64748b;">PLAYERS ONLINE</h4>
+        <div id="lista-amigos"></div>
+    </div>
+</div>
+
+<div class="footer">
+    <div>PS3 Revival</div>
+    <div>✕ Selecionar &nbsp; △ Postar &nbsp; □ GG</div>
 </div>
 
 <script>
-    var SERVIDOR = "https://ps3-revival.onrender.com";
+    var API = "https://onrender.com";
+    var psnId = localStorage.getItem("psn_id");
 
-    function carregar() {
+    function verificarLogin() {
+        if (!psnId) {
+            document.getElementById("tela-nome").style.display = "block";
+            document.getElementById("box-postar").style.display = "none";
+        } else {
+            document.getElementById("tela-nome").style.display = "none";
+            document.getElementById("box-postar").style.display = "block";
+            document.getElementById("user-display").innerText = "PSN: " + psnId;
+            document.getElementById("input-psn").value = psnId;
+        }
+    }
+
+    function entrarComNome() {
+        var nome = document.getElementById("nome-inicial").value.trim();
+        if (!nome) return alert("Digite um nome!");
+        psnId = nome;
+        localStorage.setItem("psn_id", psnId);
+        verificarLogin();
+    }
+
+    function mudarAba(aba, el) {
+        document.querySelectorAll('.menu-item').forEach(function(m) { m.classList.remove('active'); });
+        el.classList.add('active');
+        document.getElementById('aba-feed').style.display = aba === 'feed' ? 'block' : 'none';
+        document.getElementById('aba-chat').style.display = aba === 'chat' ? 'block' : 'none';
+        document.getElementById('aba-perfil').style.display = aba === 'perfil' ? 'block' : 'none';
+        document.getElementById('titulo-aba').innerText = aba === 'feed' ? 'Feed' : (aba === 'chat' ? 'Global Chat' : 'My Profile');
+    }
+
+    function salvarPerfil() {
+        var novo = document.getElementById("input-psn").value.trim();
+        if (novo) {
+            psnId = novo;
+            localStorage.setItem("psn_id", psnId);
+            verificarLogin();
+            alert("Nome salvo!");
+        }
+    }
+
+    function atualizarTudo() {
         var x = new XMLHttpRequest();
-        x.open("GET", SERVIDOR, true);
+        x.open("GET", API + "/api/dados", true);
         x.onload = function() {
-            var feed = document.getElementById("feed");
-            feed.innerHTML = "";
-            var linhas = x.responseText.split("\n");
-            for (var i = 0; i < linhas.length; i++) {
-                if (linhas[i] !== "") {
-                    var div = document.createElement("div");
-                    div.className = "post";
-                    div.innerText = linhas[i];
-                    feed.appendChild(div);
-                }
+            var d = JSON.parse(x.responseText);
+            var htmlPosts = "";
+            for (var i = 0; i < d.posts.length; i++) {
+                var p = d.posts[i];
+                htmlPosts += '<div class="card">' +
+                    '<div><span class="author">' + p.autor + '</span><span class="tag">' + p.tag + '</span></div>' +
+                    '<div class="card-body">' + p.texto + '</div>' +
+                    '<button class="gg-btn" onclick="darGG(' + p.id + ')">👍 ' + p.gg + ' GG</button>' +
+                '</div>';
             }
+            document.getElementById("lista-posts").innerHTML = htmlPosts;
+
+            var htmlChat = "";
+            for (var j = 0; j < d.chat.length; j++) {
+                var c = d.chat[j];
+                htmlChat += '<div class="chat-line"><b style="color:#60a5fa">' + c.autor + ':</b> ' + c.texto + '</div>';
+            }
+            document.getElementById("lista-chat").innerHTML = htmlChat;
+
+            var htmlAmigos = "";
+            for (var k = 0; k < d.usuarios.length; k++) {
+                htmlAmigos += '<div class="friend"><div class="dot"></div>' + d.usuarios[k] + '</div>';
+            }
+            document.getElementById("lista-amigos").innerHTML = htmlAmigos;
         };
         x.send();
     }
 
-    function postar() {
-        var nome = document.getElementById("nome").value;
-        var msg = document.getElementById("msg").value;
-        if (!nome || !msg) return alert("Preencha nome e mensagem!");
-        
+    function enviarPost() {
+        var txt = document.getElementById("novo-post").value.trim();
+        if (!txt || !psnId) return;
         var x = new XMLHttpRequest();
-        x.open("POST", SERVIDOR, true);
-        x.onload = function() {
-            document.getElementById("msg").value = "";
-            carregar();
-        };
-        x.send(nome + ": " + msg);
+        x.open("POST", API + "/api/post", true);
+        x.onload = function() { document.getElementById("novo-post").value = ""; atualizarTudo(); };
+        x.send(JSON.stringify({ autor: psnId, texto: txt }));
     }
 
-    carregar();
-    setInterval(carregar, 5000);
+    function darGG(id) {
+        var x = new XMLHttpRequest();
+        x.open("POST", API + "/api/gg", true);
+        x.onload = atualizarTudo;
+        x.send(String(id));
+    }
+
+    function enviarChat() {
+        var txt = document.getElementById("msg-chat").value.trim();
+        if (!txt || !psnId) return;
+        var x = new XMLHttpRequest();
+        x.open("POST", API + "/api/chat", true);
+        x.onload = function() { document.getElementById("msg-chat").value = ""; atualizarTudo(); };
+        x.send(JSON.stringify({ autor: psnId, texto: txt }));
+    }
+
+    verificarLogin();
+    atualizarTudo();
+    setInterval(atualizarTudo, 4000);
 </script>
 </body>
 </html>
-
